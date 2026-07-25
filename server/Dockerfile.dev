@@ -1,0 +1,19 @@
+FROM python:3.14.6-slim
+
+WORKDIR /app
+
+# Install dev dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source
+COPY . .
+
+EXPOSE 8000
+
+# Don't specify CMD - we'll override in compose
