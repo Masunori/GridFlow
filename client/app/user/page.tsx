@@ -75,11 +75,11 @@ export default async function Page() {
 
                             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,_rgba(5,10,18,0.15)_0%,_rgba(5,10,18,0.45)_100%)]" />
 
-                            <div className="pointer-events-none absolute left-4 top-4 max-w-sm rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-200 shadow-lg backdrop-blur-md">
+                            {/* <div className="pointer-events-none absolute left-4 top-4 max-w-sm rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-200 shadow-lg backdrop-blur-md">
                                 Map view will display charging sites, grid pressure, route suggestions, and price-aware planning once data is connected.
-                            </div>
+                            </div> */}
 
-                            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap gap-3 lg:left-auto lg:right-4 lg:max-w-xl lg:justify-end">
+                            {/* <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex flex-wrap gap-3 lg:left-auto lg:right-4 lg:max-w-xl lg:justify-end">
                                 {[
                                     "Queue risk",
                                     "Grid throttling",
@@ -89,7 +89,7 @@ export default async function Page() {
                                         {item}
                                     </div>
                                 ))}
-                            </div>
+                            </div> */}
                         </div>
                     </div>
                 </section>
