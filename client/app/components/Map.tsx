@@ -17,6 +17,15 @@ type StatusTheme = {
 	label: string;
 };
 
+const SINGAPORE_BOUNDS = {
+	minLng: 103.6,
+	maxLng: 104.1,
+	minLat: 1.15,
+	maxLat: 1.48,
+};
+
+const CENTER_OF_SINGAPORE: maplibregl.LngLatLike = [103.8198, 1.3521];
+
 const statusThemes: Record<ChargingStationStatusResponse["status"], StatusTheme> = {
 	available: {
 		color: "#22c55e",
@@ -56,8 +65,8 @@ const Map = ({ className = "" }: MapProps) => {
 
 	const createBounds = (center: maplibregl.LngLatLike) => {
 		const lngLat = maplibregl.LngLat.convert(center);
-		const longitudeDelta = 0.08;
-		const latitudeDelta = 0.05;
+		const longitudeDelta = 0.24;
+		const latitudeDelta = 0.12;
 
 		return new maplibregl.LngLatBounds(
 			[lngLat.lng - longitudeDelta, lngLat.lat - latitudeDelta],
@@ -93,6 +102,7 @@ const Map = ({ className = "" }: MapProps) => {
 	useEffect(() => {
 		if (map.current) return; // Initialize map only once
 		if (mapContainer.current === null) return;
+
 		let cancelled = false;
 		const fallbackCenter: maplibregl.LngLatLike = [103.8198, 1.3521];
 		const clearStationMarkers = () => {
@@ -227,11 +237,22 @@ const Map = ({ className = "" }: MapProps) => {
 				if (cancelled || !map.current) return;
 
 				const geolocatedCenter: maplibregl.LngLatLike = [position.coords.longitude, position.coords.latitude];
+				
+				if (
+					geolocatedCenter[0] < SINGAPORE_BOUNDS.minLng || 
+					geolocatedCenter[0] > SINGAPORE_BOUNDS.maxLng ||
+					geolocatedCenter[1] < SINGAPORE_BOUNDS.minLat ||
+					geolocatedCenter[1] > SINGAPORE_BOUNDS.maxLat
+				) {
+					geolocatedCenter[0] = CENTER_OF_SINGAPORE[0];
+					geolocatedCenter[1] = CENTER_OF_SINGAPORE[1];
+				}
+
 				currentLocation.current = geolocatedCenter;
 				map.current.setMaxBounds(createBounds(geolocatedCenter));
 				map.current.flyTo({
 					center: geolocatedCenter,
-					zoom: Math.max(map.current.getZoom(), 13),
+					zoom: Math.max(map.current.getZoom(), 5),
 					essential: true,
 				});
 				updateRecenterState();

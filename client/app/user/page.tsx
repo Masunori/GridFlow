@@ -71,7 +71,7 @@ export default async function Page() {
                     <div className="relative flex min-h-[65vh] flex-1 p-4 sm:p-6 lg:min-h-0">
                         <div className="absolute inset-4 rounded-[2rem] bg-cyan-400/10 blur-3xl" />
                         <div className="relative min-h-[65vh] flex-1 overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950/70 shadow-2xl shadow-black/30 backdrop-blur-xl lg:min-h-0">
-                            <PlainMap className="absolute inset-0" />
+                            <Map className="absolute inset-0" />
 
                             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,_rgba(5,10,18,0.15)_0%,_rgba(5,10,18,0.45)_100%)]" />
 

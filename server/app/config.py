@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     
     # Database (optional)
     DATABASE_URL: str
+    POSTGRES_HOST: str
+    POSTGRES_PORT: int
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_DB: str
     
     # Auth (optional)
     SECRET_KEY: Optional[str] = None
