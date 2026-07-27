@@ -2,6 +2,7 @@ import type {
     ApiResult,
     ChargerStatusWithStationResponse,
     HelloResponse,
+    RecommendedStationResponse,
 } from "@/lib/api/types";
 
 export async function hello(): Promise<ApiResult<HelloResponse>> {
@@ -29,10 +30,12 @@ export async function hello(): Promise<ApiResult<HelloResponse>> {
     };
 }
 
-const getApiBaseUrl = () =>
-    typeof window === "undefined"
-        ? process.env.NEXT_PUBLIC_PYTHON_API_URL
-        : "";
+function getApiBaseUrl(): string {
+    if (typeof window === "undefined") {
+        return process.env.INTERNAL_API_URL ?? "http://localhost:8000";
+    }
+    return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+}
 
 const buildApiUrl = (path: string, queryParams: Record<string, string | number | undefined>) => {
     const searchParams = new URLSearchParams();
@@ -64,11 +67,14 @@ export async function getChargingStationStatusesInBoundingBox(
         max_latitude: maxLatitude,
     });
 
+    console.log(`Fetching charger statuses from API: ${apiUrl}`);
+
     try {
         const response = await fetch(apiUrl);
 
         if (!response.ok) {
             const message = await response.text().catch(() => "");
+            alert(`Failed to fetch charger statuses: ${message || response.statusText}`);
             return {
                 ok: false,
                 data: null,
@@ -77,6 +83,7 @@ export async function getChargingStationStatusesInBoundingBox(
         }
 
         const data: ChargerStatusWithStationResponse[] = await response.json();
+        // alert(`Fetched ${data.length} charger statuses successfully.`);
 
         return {
             ok: true,
@@ -88,6 +95,44 @@ export async function getChargingStationStatusesInBoundingBox(
             ok: false,
             data: null,
             error: error instanceof Error ? error.message : "Failed to fetch charger statuses",
+        };
+    }
+}
+
+export async function getRecommendedChargers(
+    userLongitude: number,
+    userLatitude: number,
+): Promise<ApiResult<RecommendedStationResponse[]>> {
+    const apiUrl = buildApiUrl("/api/v1/chargers/recommended", {
+        user_longitude: userLongitude,
+        user_latitude: userLatitude,
+    });
+
+    try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            const message = await response.text().catch(() => "");
+            alert(`Failed to fetch recommended chargers: ${message || response.statusText}`);
+            return {
+                ok: false,
+                data: null,
+                error: message || response.statusText || "Failed to fetch recommended chargers",
+            };
+        }
+
+        const data: RecommendedStationResponse[] = await response.json();
+
+        return {
+            ok: true,
+            data,
+            error: null,
+        };
+    } catch (error) {
+        return {
+            ok: false,
+            data: null,
+            error: error instanceof Error ? error.message : "Failed to fetch recommended chargers",
         };
     }
 }
