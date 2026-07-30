@@ -1,9 +1,11 @@
 import type {
     ApiResult,
+    ChargerStatusOverTimeWithStationResponse,
     ChargerStatusWithStationResponse,
     HelloResponse,
     RecommendedStationResponse,
-} from "@/lib/api/types";
+} from "@/lib/types/chargers";
+import { GridCapacityAggregateResponse, GridCapacityWithHistoryResponse } from "@/lib/types/grid";
 
 export async function hello(): Promise<ApiResult<HelloResponse>> {
     const apiUrl =
@@ -108,6 +110,8 @@ export async function getRecommendedChargers(
         user_latitude: userLatitude,
     });
 
+    alert(`Fetching recommended chargers from API: ${apiUrl}`);
+
     try {
         const response = await fetch(apiUrl);
 
@@ -133,6 +137,140 @@ export async function getRecommendedChargers(
             ok: false,
             data: null,
             error: error instanceof Error ? error.message : "Failed to fetch recommended chargers",
+        };
+    }
+}
+
+export async function getChargingStationStatusesOverTimeInBoundingBox(
+    minLongitude: number,
+    minLatitude: number,
+    maxLongitude: number,
+    maxLatitude: number,
+    timeRangeHours: number = 24,
+    timeStepMinutes: number = 1,
+    currentTime?: string,
+): Promise<ApiResult<ChargerStatusOverTimeWithStationResponse[]>> {
+    const apiUrl = buildApiUrl("/api/v1/chargers/statuses-over-time-in-bbox", {
+        min_longitude: minLongitude,
+        min_latitude: minLatitude,
+        max_longitude: maxLongitude,
+        max_latitude: maxLatitude,
+        current_time: currentTime,
+        time_range_hours: timeRangeHours,
+        time_step_minutes: timeStepMinutes
+    });
+
+    try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            const message = await response.text().catch(() => "");
+            alert(`Failed to fetch charger statuses over time: ${message || response.statusText}`);
+            return {
+                ok: false,
+                data: null,
+                error: message || response.statusText || "Failed to fetch charger statuses over time",
+            };
+        }
+
+        const data: ChargerStatusOverTimeWithStationResponse[] = await response.json();
+
+        return {
+            ok: true,
+            data,
+            error: null,
+        };
+    } catch (error) {
+        return {
+            ok: false,
+            data: null,
+            error: error instanceof Error ? error.message : "Failed to fetch charger statuses over time",
+        };
+    }
+}
+
+export async function getGridCapacityData(
+    minLongitude: number,
+    minLatitude: number,
+    maxLongitude: number,
+    maxLatitude: number,
+    currentTime?: string,
+): Promise<ApiResult<GridCapacityAggregateResponse>> {
+    const apiUrl = buildApiUrl("/api/v1/grid/capacity-in-bbox", {
+        min_longitude: minLongitude,
+        min_latitude: minLatitude,
+        max_longitude: maxLongitude,
+        max_latitude: maxLatitude,
+        current_time: currentTime,
+    });
+
+    try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            const message = await response.text().catch(() => "");
+            alert(`Failed to fetch grid capacity data: ${message || response.statusText}`);
+            return {
+                ok: false,
+                data: null,
+                error: message || response.statusText || "Failed to fetch grid capacity data",
+            };
+        }
+
+        const data: GridCapacityAggregateResponse = await response.json();
+
+        console.log(`Fetched grid capacity data successfully: ${JSON.stringify(data)}`);
+
+        return {
+            ok: true,
+            data,
+            error: null,
+        };
+    } catch (error) {
+        return {
+            ok: false,
+            data: null,
+            error: error instanceof Error ? error.message : "Failed to fetch grid capacity data",
+        };
+    }
+}
+
+export async function getGridCapacityWithHistory(
+    postalCode: string,
+    timeRangeHours: number = 24,
+    timIntervalMinutes: number = 60,
+): Promise<ApiResult<GridCapacityWithHistoryResponse>> {
+    const apiUrl = buildApiUrl("/api/v1/grid/capacity-with-history", {
+        postal_code: postalCode,
+        time_range_hours: timeRangeHours,
+        time_interval_minutes: timIntervalMinutes,
+    });
+
+    try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+            const message = await response.text().catch(() => "");
+            alert(`Failed to fetch grid capacity with history: ${message || response.statusText}`);
+            return {
+                ok: false,
+                data: null,
+                error: message || response.statusText || "Failed to fetch grid capacity with history",
+            };
+        }
+
+        const data: GridCapacityWithHistoryResponse = await response.json();
+
+        return {
+            ok: true,
+            data,
+            error: null,
+        };
+    } catch (error) {
+        return {
+            ok: false,
+            data: null,
+            error: error instanceof Error ? error.message : "Failed to fetch grid capacity with history",
         };
     }
 }

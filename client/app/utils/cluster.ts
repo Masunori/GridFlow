@@ -1,4 +1,5 @@
-import { ChargerStationCluster, ChargerStationPoint, ChargerStatusWithStationResponse, Status } from "@/lib/api/types";
+import { ChargerStationCluster, ChargerStationPoint, ChargerStatusWithStationResponse, Status } from "@/lib/types/chargers";
+import { GridCapacityResponse, GridCluster } from "@/lib/types/grid";
 
 function aggregateStationPoints(stations: ChargerStatusWithStationResponse[]): ChargerStationPoint[] {
     const stationMap: { [key: string]: ChargerStationPoint } = {};
@@ -181,4 +182,91 @@ export function clusterStations(
     }
 
     return clusterStationPoints(stationPoints, bounds, threshold);
+}
+
+export function clusterGrids(
+    grids: GridCapacityResponse[], 
+    bounds: { minLongitude: number; minLatitude: number; maxLongitude: number; maxLatitude: number }, 
+    threshold: number = 400
+): GridCapacityResponse[] | GridCluster[] {
+    const gridsInBounds = grids.filter((grid) => {
+        const { longitude, latitude } = grid;
+        return (
+            longitude !== null &&
+            latitude !== null &&
+            longitude >= bounds.minLongitude &&
+            longitude <= bounds.maxLongitude &&
+            latitude >= bounds.minLatitude &&
+            latitude <= bounds.maxLatitude
+        );
+    });
+
+    if (gridsInBounds.length === 0) {
+        return [];
+    }
+
+    if (gridsInBounds.length <= threshold) {
+        return gridsInBounds;
+    }
+
+    const latRange = bounds.maxLatitude - bounds.minLatitude;
+    const lngRange = bounds.maxLongitude - bounds.minLongitude;
+
+    const latStep = latRange / Math.floor(Math.sqrt(threshold));
+    const lngStep = lngRange / Math.floor(Math.sqrt(threshold));
+
+    const gridMap: { [key: string]: GridCapacityResponse[] } = {};
+
+    gridsInBounds.forEach((grid) => {
+        const { longitude, latitude } = grid;
+        if (longitude !== null && latitude !== null) {
+            const latIndex = Math.floor((latitude - bounds.minLatitude) / latStep);
+            const lngIndex = Math.floor((longitude - bounds.minLongitude) / lngStep);
+            const key = `${latIndex}-${lngIndex}`;
+
+            if (!gridMap[key]) {
+                gridMap[key] = [];
+            }
+            gridMap[key].push(grid);
+        }
+    });
+
+    return Object.values(gridMap).map((cluster, index) => {
+        const clusterSize = 
+            cluster.reduce((sum, grid) => sum + 1, 0);
+        // const clusterSize = cluster.length;
+        const averageLongitude =
+            cluster.reduce((sum, grid) => sum + (grid.longitude || 0), 0) / clusterSize;
+        const averageLatitude =
+            cluster.reduce((sum, grid) => sum + (grid.latitude || 0), 0) / clusterSize;
+        const totalContractedCapacity = cluster.reduce(
+            (sum, grid) => sum + grid.contracted_capacity_kw,
+            0
+        );
+        const totalCurrentLoad = cluster.reduce(
+            (sum, grid) => sum + grid.current_load_kw,
+            0
+        );
+        const totalAvailableCapacity = cluster.reduce(
+            (sum, grid) => sum + grid.available_capacity_kw,
+            0
+        );
+        const totalEstimatedEvCount = cluster.reduce(
+            (sum, grid) => sum + grid.estimated_ev_count,
+            0
+        );
+
+        return {
+            cluster_id: index,
+            cluster_size: clusterSize,
+            chargers: cluster,
+            average_longitude: averageLongitude,
+            average_latitude: averageLatitude,
+            total_contracted_capacity_kw: totalContractedCapacity,
+            total_current_load_kw: totalCurrentLoad,
+            total_available_capacity_kw: totalAvailableCapacity,
+            total_estimated_ev_count: totalEstimatedEvCount,
+            postal_codes: cluster,
+        };
+    });
 }

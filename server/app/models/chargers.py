@@ -10,11 +10,11 @@ class ChargerResponse(BaseModel):
     ev_cp_id: str
     plug_type: str | None
     charging_speed: str | None
-    postal_code: str | None
-    street_name: str | None
+    postal_code: str
+    street_name: str
     is_publicly_accessible: bool | None
-    longitude: float | None
-    latitude: float | None
+    longitude: float
+    latitude: float
     registration_date: date | None
 
     class Config:
@@ -28,9 +28,10 @@ class ChargingStationStatusResponse(BaseModel):
     is_peak_period: bool
     reason: str
 
-class TimeEstimationResponse(BaseModel):
+class TimeAndCostEstimationResponse(BaseModel):
     driving_time_minutes: int
     queue_time_minutes: int
     charging_time_minutes: int
     total_time_minutes: int
     score: float
+    cost_per_kwh: float

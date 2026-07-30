@@ -1,10 +1,11 @@
-import { getRecommendedChargers } from "@/lib/api/client";
-import { useEffect, useRef, useState } from "react";
+"use client";
+
+import { getChargingStationStatusesInBoundingBox, getRecommendedChargers } from "@/lib/api/client";
+import { debounce } from "@/lib/debounce";
+import type { ChargerStationCluster, ChargerStationPoint, ChargerStatusWithStationResponse, ChargingStationStatusResponse, RecommendedStationResponse } from "@/lib/types/chargers";
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { getChargingStationStatusesInBoundingBox } from "@/lib/api/client";
-import type { ChargerStationCluster, ChargerStationPoint, ChargerStatusWithStationResponse, ChargingStationStatusResponse, RecommendedStationResponse } from "@/lib/api/types";
-import { debounce } from "@/lib/debounce";
+import { useEffect, useRef, useState } from "react";
 import { clusterStations } from "../utils/cluster";
 
 const status_to_text_status = {
@@ -16,10 +17,10 @@ const status_to_text_status = {
 };
 
 const SINGAPORE_BOUNDS = {
-    minLng: 103.6,
-    maxLng: 104.1,
-    minLat: 1.15,
-    maxLat: 1.48,
+    minLng: 103.596,
+    maxLng: 104.4309,
+    minLat: 1.1443,
+    maxLat: 1.4835,
 };
 
 type StatusTheme = {
@@ -451,12 +452,14 @@ export default function MapAndInfo() {
                                             <p className="text-lg font-bold ml-2">{station.charger.ev_cp_id}</p>
                                             <p className="ml-2">{station.charger.street_name}, {station.charger.postal_code}</p>
                                             <p className="ml-2"><b>Status</b>: {status_to_text_status[station.status.status] || station.status.status}</p>
-                                            <p className="ml-2"><b>Score</b>: {station.estimated_time.score}</p>
+                                            <p className="ml-2"><b>Score</b>: {station.estimated_time.score.toFixed(2)}</p>
+                                            <br />
                                             <p className="ml-2">{station.charger.plug_type} - {station.charger.charging_speed} kW</p>
-                                            <p className="ml-2"><b>Est. Driving Time</b>: {station.estimated_time.driving_time_minutes} minutes</p>
-                                            <p className="ml-2"><b>Est. Queueing Time</b>: {station.estimated_time.queue_time_minutes} minutes</p>
-                                            <p className="ml-2"><b>Est. Charging Time</b>: {station.estimated_time.charging_time_minutes} minutes</p>
+                                            <p className="ml-2"><b>Est. Drive Time</b>: {station.estimated_time.driving_time_minutes} minutes</p>
+                                            <p className="ml-2"><b>Est. Queue Time</b>: {station.estimated_time.queue_time_minutes} minutes</p>
+                                            <p className="ml-2"><b>Est. Charge Time</b>: {station.estimated_time.charging_time_minutes} minutes</p>
                                             <p className="ml-2"><b>Total Est. Time</b>: {station.estimated_time.total_time_minutes} minutes</p>
+                                            <p className="ml-2"><b>Est. Cost per kWh</b>: ${station.estimated_time.cost_per_kwh.toFixed(2)}</p>
                                             <a 
                                                 href={`https://www.google.com/maps/dir/?api=1&destination=${station.charger.latitude},${station.charger.longitude}`} 
                                                 className="w-full py-3 px-4 rounded-full text-white/90 hover:text-white transition border border-cyan-400/30 

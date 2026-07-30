@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.models import EVChargingPoint
-from app.models.chargers import ChargerResponse, ChargingStationStatusResponse, TimeEstimationResponse
+from app.models.chargers import ChargerResponse, ChargingStationStatusResponse, TimeAndCostEstimationResponse
 from app.services.charger_service import ChargerService
 
 router = APIRouter()
@@ -16,10 +16,14 @@ class ChargerStatusWithStationResponse(BaseModel):
     charger: ChargerResponse
     status: ChargingStationStatusResponse
 
+class ChargerStatusOverTimeWithStationResponse(BaseModel):
+    charger: ChargerResponse
+    status_over_time: List[ChargingStationStatusResponse]
+
 class RecommendedChargerResponse(BaseModel):
     charger: ChargerResponse
     status: ChargingStationStatusResponse
-    estimated_time: TimeEstimationResponse
+    estimated_time: TimeAndCostEstimationResponse
 
 @router.get("/all", response_model=List[ChargerResponse])
 def get_all_chargers(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
@@ -103,6 +107,58 @@ def get_charger_statuses_in_bounding_box(
         for charger in chargers
     ]
 
+@router.get("/statuses-over-time-in-bbox", response_model=List[ChargerStatusOverTimeWithStationResponse])
+def get_charger_statuses_over_time_in_bounding_box(
+    min_longitude: float,
+    min_latitude: float,
+    max_longitude: float,
+    max_latitude: float,
+    current_time: datetime | None = None,
+    time_range_hours: int = 24,
+    time_step_minutes: int = 1,
+    db: Session = Depends(get_db),
+):
+    print(f"Fetching chargers in bounding box: [{min_longitude}, {min_latitude}] to [{max_longitude}, {max_latitude}]")
+    chargers = (
+        db.query(EVChargingPoint)
+        .filter(EVChargingPoint.longitude.isnot(None))
+        .filter(EVChargingPoint.latitude.isnot(None))
+        .filter(EVChargingPoint.longitude >= min_longitude)
+        .filter(EVChargingPoint.longitude <= max_longitude)
+        .filter(EVChargingPoint.latitude >= min_latitude)
+        .filter(EVChargingPoint.latitude <= max_latitude)
+        .all()
+    )
+
+    effective_time = current_time or datetime.now()
+    start_time = effective_time - timedelta(hours=time_range_hours)
+
+    time_points = [start_time + timedelta(minutes=i) for i in range(0, time_range_hours * 60 + 1, time_step_minutes)]
+
+    if time_points[-1] != effective_time:
+        time_points.append(effective_time)
+
+    results: List[ChargerStatusOverTimeWithStationResponse] = []
+    for charger in chargers:
+        status_over_time = []
+        for time_point in time_points:
+            status = ChargerService.generate_charging_station_status(
+                current_time=time_point,
+                longitude=charger.longitude,
+                latitude=charger.latitude,
+                estimated_total_outlets=charger.num_charging_outlets,
+            )
+            status_over_time.append(status)
+
+        results.append(
+            ChargerStatusOverTimeWithStationResponse(
+                charger=charger,
+                status_over_time=status_over_time
+            )
+        )
+
+    return results
+
 @router.get("/recommended", response_model=List[RecommendedChargerResponse])
 def get_recommended_chargers(
     user_longitude: float,
@@ -131,19 +187,21 @@ def get_recommended_chargers(
         if status.status == "offline":
             continue  # Skip offline chargers
 
-        estimated_time = ChargerService.estimate_total_time(
+        estimated_time = ChargerService.estimate_time_and_cost(
             user_longitude=user_longitude,
             user_latitude=user_latitude,
             charger_longitude=charger.longitude,
             charger_latitude=charger.latitude,
             load_level=status.load_level,
-            power_output_kw=charger.power_output_kw,
+            power_output_kw=float(charger.charging_speed),
             battery_capacity_kwh=60.0,  # Assuming a default battery capacity of 60 kWh for the user's vehicle
+            current_time=effective_time
         )
 
         recommended_chargers.append(
             RecommendedChargerResponse(charger=charger, estimated_time=estimated_time, status=status)
         )
 
-    recommended_chargers.sort(key=lambda x: x.estimated_time.total_time_minutes)
+    recommended_chargers.sort(key=lambda x: x.estimated_time.score, reverse=True)  # Sort by score in descending order
+    print(f"Returned {len(recommended_chargers)} recommended chargers for user at ({user_longitude}, {user_latitude})")
     return recommended_chargers

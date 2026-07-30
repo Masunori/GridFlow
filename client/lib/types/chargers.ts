@@ -24,8 +24,8 @@ export type ChargerResponse = {
     postal_code: string;
     street_name: string;
     is_publicly_accessible: boolean | null;
-    longitude: number | null;
-    latitude: number | null;
+    longitude: number;
+    latitude: number;
     registration_date: string | null;
 };
 
@@ -77,16 +77,22 @@ export type ChargerStationPoint = {
     chargers: ChargerStatusWithStationResponse[];
 }
 
-export type TimeEstimationResponse = {
+export type TimeAndCostEstimationResponse = {
     driving_time_minutes: number;
     queue_time_minutes: number;
     charging_time_minutes: number;
     total_time_minutes: number;
+    cost_per_kwh: number;
     score: number;
 }
 
 export type RecommendedStationResponse = {
     charger: ChargerResponse;
     status: ChargingStationStatusResponse;
-    estimated_time: TimeEstimationResponse;
+    estimated_time: TimeAndCostEstimationResponse;
 }
+
+export type ChargerStatusOverTimeWithStationResponse = {
+    charger: ChargerResponse;
+    status_over_time: ChargingStationStatusResponse[];
+};

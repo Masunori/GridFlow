@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const dashboardCards = [
@@ -130,19 +131,40 @@ export default function PlannerPage() {
 					</div>
 
 					<div className="grid gap-4 sm:grid-cols-2">
-						{[
-							"Hotspot map",
-							"Infrastructure priority list",
-							"Grid stress timeline",
-							"Recommended next actions",
-						].map((label) => (
-							<div key={label} className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-5">
-								<div className="h-36 rounded-2xl border border-dashed border-white/10 bg-[linear-gradient(135deg,_rgba(255,255,255,0.04),_rgba(255,255,255,0.01))]" />
-								<p className="mt-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
-									{label}
-								</p>
+						<a 
+							className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-5"
+							href="/planner/load-level"
+						>
+							<div className="h-36 w-full rounded-2xl border border-dashed border-white/10 bg-[linear-gradient(135deg,_rgba(255,255,255,0.04),_rgba(255,255,255,0.01))] relative">
+								<Image src={"/images/heatmap.jpg"} alt="Hotspot Map" className="object-cover rounded-2xl" fill/>
 							</div>
-						))}
+							<p className="mt-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
+								Charger load level
+							</p>
+						</a>
+						<div className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-5">
+							<div className="h-36 rounded-2xl border border-dashed border-white/10 bg-[linear-gradient(135deg,_rgba(255,255,255,0.04),_rgba(255,255,255,0.01))]" />
+							<p className="mt-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
+								Infrastructure priority list
+							</p>
+						</div>
+						<a 
+							className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-5"
+							href="/planner/grid-stress"
+						>
+							<div className="h-36 rounded-2xl border border-dashed border-white/10 bg-[linear-gradient(135deg,_rgba(255,255,255,0.04),_rgba(255,255,255,0.01))] relative"> 
+								<Image src={"/images/grid-stress.png"} alt="Grid Stress Map" className="object-cover rounded-2xl" fill/>
+							</div>
+							<p className="mt-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
+								Grid stress timeline
+							</p>
+						</a>
+						<div className="rounded-[1.5rem] border border-white/10 bg-slate-950/60 p-5">
+							<div className="h-36 rounded-2xl border border-dashed border-white/10 bg-[linear-gradient(135deg,_rgba(255,255,255,0.04),_rgba(255,255,255,0.01))]" />
+							<p className="mt-4 text-sm font-medium uppercase tracking-[0.18em] text-white/55">
+								Recommended next actions
+							</p>
+						</div>
 					</div>
 				</section>
 			</div>
